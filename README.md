@@ -97,20 +97,71 @@ Server runs at `http://127.0.0.1:5000`.
 
 ## 3. Architecture
 
-**Submission flow:** Text → rate limiter → Signal 1 (Groq) + Signal 2 (stylometry) → confidence combiner → label selector → audit log → JSON response.
+### Submission flow
 
-**Appeal flow:** `content_id` + reasoning → lookup original decision → append appeal record (`under_review`) → confirmation. No automatic re-classification.
+```
+POST /submit  (text + optional creator_id)
+      │
+      ▼
+┌─────────────┐
+│ Rate limiter│──429──► reject
+└──────┬──────┘
+       │
+       ├──────────────────┬──────────────────┐
+       ▼                  ▼                  │
+┌─────────────┐   ┌──────────────┐          │
+│ Groq LLM    │   │ Stylometric  │          │
+│ judge       │   │ heuristics   │          │
+└──────┬──────┘   └──────┬───────┘          │
+       │                 │                  │
+       └────────┬────────┘                  │
+                ▼                           │
+       ┌─────────────────┐                  │
+       │ Confidence      │                  │
+       │ combiner        │                  │
+       └────────┬────────┘                  │
+                ▼                           │
+       ┌─────────────────┐                  │
+       │ Label selector  │                  │
+       └────────┬────────┘                  │
+                ▼                           │
+       ┌─────────────────┐                  │
+       │ Audit log       │  append JSONL    │
+       │ (audit.jsonl)   │                  │
+       └────────┬────────┘                  │
+                ▼                           │
+       JSON response                        │
+       (content_id, attribution,            │
+        confidence, label, status)          │
+```
 
-```mermaid
-flowchart LR
-    A["POST /submit"] --> B["Rate limiter"]
-    B --> C["Groq LLM judge"]
-    B --> D["Stylometric heuristics"]
-    C --> E["Confidence combiner"]
-    D --> E
-    E --> F["Label selector"]
-    F --> G["Audit log"]
-    G --> H["JSON response"]
+### Appeal flow
+
+```
+POST /appeal  (content_id + creator_reasoning)
+      │
+      ▼
+┌─────────────┐
+│ Rate limiter│──429──► reject
+└──────┬──────┘
+       ▼
+┌─────────────┐
+│ Validate    │──400──► reject (missing/short reasoning)
+│ input       │
+└──────┬──────┘
+       ▼
+┌─────────────────────────┐
+│ Lookup original           │──404──► reject (unknown content_id)
+│ classification in log   │──409──► reject (appeal already filed)
+└──────┬──────────────────┘
+       ▼
+┌─────────────────────────┐
+│ Append appeal record    │  status: under_review
+│ to audit log            │  (original scores + reasoning preserved)
+└──────┬──────────────────┘
+       ▼
+ JSON confirmation
+ (no automatic re-classification — human review offline)
 ```
 
 
