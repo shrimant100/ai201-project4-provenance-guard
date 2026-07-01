@@ -2,7 +2,7 @@
 
 **AI201 Project 4** — A backend API that classifies creative text as human-written or AI-generated using two independent detection signals, returns a calibrated confidence score, shows a plain-language transparency label, accepts appeals, and logs every decision.
 
-Use this README as the **canonical reference** for your portfolio demo walkthrough.
+Use this README as the **canonical reference** for the project.
 
 ---
 
@@ -14,14 +14,13 @@ Use this README as the **canonical reference** for your portfolio demo walkthrou
 4. [Detection signals](#4-detection-signals)
 5. [Confidence scoring](#5-confidence-scoring)
 6. [Transparency labels](#6-transparency-labels)
-7. [Demo walkthrough (step-by-step)](#7-demo-walkthrough-step-by-step)
-8. [Appeals workflow](#8-appeals-workflow)
-9. [Rate limiting](#9-rate-limiting)
-10. [Audit log](#10-audit-log)
-11. [Known limitations](#11-known-limitations)
-12. [Spec reflection](#12-spec-reflection)
-13. [AI usage during development](#13-ai-usage-during-development)
-14. [Project structure](#14-project-structure)
+7. [Appeals workflow](#7-appeals-workflow)
+8. [Rate limiting](#8-rate-limiting)
+9. [Audit log](#9-audit-log)
+10. [Known limitations](#10-known-limitations)
+11. [Spec reflection](#11-spec-reflection)
+12. [AI usage during development](#12-ai-usage-during-development)
+13. [Project structure](#13-project-structure)
 
 ---
 
@@ -377,91 +376,7 @@ Labels are non-accusatory; even the AI variant offers an appeal path.
 
 ---
 
-## 7. Demo walkthrough (step-by-step)
-
-Follow this script during your portfolio recording (~5–8 minutes).
-
-### Step 1 — Intro (30 sec)
-
-> "Provenance Guard is a content attribution API for creative writing platforms. It uses two independent signals, returns a confidence score instead of a binary label, shows transparency text to creators, and logs every decision."
-
-### Step 2 — Start the server
-
-```powershell
-python app.py
-```
-
-Show terminal: *Running on http://127.0.0.1:5000*.
-
-### Step 3 — Submit human-like text
-
-Use `submit.json` (lighthouse paragraph) or `submit3.json` (grandmother story):
-
-```powershell
-curl.exe -s -X POST http://127.0.0.1:5000/submit -H "Content-Type: application/json" --data-binary "@submit3.json"
-```
-
-**Point out:** low `confidence`, `attribution: human`, human label text, `content_id` for appeals.
-
-### Step 4 — Submit uncertain and high-confidence AI text
-
-Uncertain (Example 2 — `submit2.json`):
-
-```powershell
-curl.exe -s -X POST http://127.0.0.1:5000/submit -H "Content-Type: application/json" --data-binary "@submit2.json"
-```
-
-**Point out:** LLM high but combined score in uncertain band — safer than a false AI accusation.
-
-High-confidence AI (Example 3 — paste inline or use a JSON file with the parallel "Remote work…" text from §5):
-
-```powershell
-curl.exe -s -X POST http://127.0.0.1:5000/submit -H "Content-Type: application/json" -d "{\"text\": \"Remote work improves employee flexibility and work-life balance for many professionals. Remote work reduces daily commuting time and associated transportation costs significantly. Remote work expands access to talent pools beyond traditional geographic boundaries. Remote work requires intentional communication practices to maintain team cohesion over time.\", \"creator_id\": \"demo-ai\"}"
-```
-
-**Point out:** both signals agree → `confidence ≥ 0.80`, `attribution: ai`.
-
-### Step 5 — Show the audit log
-
-```powershell
-curl.exe -s http://127.0.0.1:5000/log
-```
-
-Or open **`http://127.0.0.1:5000/log`** in the browser.
-
-**Point out:** `llm_score`, `stylometry_score`, `confidence`, `label_text`, `content_preview` on each classification entry.
-
-### Step 6 — Submit an appeal
-
-Copy a `content_id` from Step 3 or 4 into `appeal.json`, then:
-
-```powershell
-curl.exe -s -X POST http://127.0.0.1:5000/appeal -H "Content-Type: application/json" --data-binary "@appeal.json"
-```
-
-**Point out:** `status: under_review`, confirmation message.
-
-Refresh `/log` — show new `"event_type": "appeal"` entry with `creator_reasoning`.
-
-### Step 7 — Rate limiting (optional, 30 sec)
-
-```powershell
-1..12 | ForEach-Object {
-  curl.exe -s -o NUL -w "%{http_code}`n" -X POST http://127.0.0.1:5000/submit `
-    -H "Content-Type: application/json" `
-    -d "{\"text\": \"Rate limit test submission number $_ for testing only.\", \"creator_id\": \"ratelimit-test\"}"
-}
-```
-
-Expect ~10× `200`, then `429`.
-
-### Step 8 — Wrap up (30 sec)
-
-> "Every decision is auditable, creators can appeal, and the system defaults to uncertainty rather than falsely accusing human writers."
-
----
-
-## 8. Appeals workflow
+## 7. Appeals workflow
 
 
 | Step       | Behavior                                                                  |
@@ -487,7 +402,7 @@ Expect ~10× `200`, then `429`.
 
 
 
-## 9. Rate limiting
+## 8. Rate limiting
 
 
 | Endpoint       | Limit                         | Reasoning                                                                   |
@@ -502,7 +417,7 @@ Implemented with **Flask-Limiter** (`storage_uri="memory://"`).
 
 
 
-## 10. Audit log
+## 9. Audit log
 
 **Path:** `logs/audit.jsonl` — append-only, one JSON object per line.
 
@@ -522,7 +437,7 @@ Implemented with **Flask-Limiter** (`storage_uri="memory://"`).
 
 
 
-## 11. Known limitations
+## 10. Known limitations
 
 **Formal human writing misclassified as AI-like by the LLM signal.**
 
@@ -534,7 +449,7 @@ Academic or policy prose (complex syntax, neutral tone, no personal anecdotes) c
 
 
 
-## 12. Spec reflection
+## 11. Spec reflection
 
 **How the spec helped:** Writing `planning.md` before code — especially the combination rule, asymmetric thresholds, and three verbatim labels — made implementation straightforward. The M3→M5 milestone breakdown meant each Flask route was built incrementally and testable.
 
@@ -544,7 +459,7 @@ Academic or policy prose (complex syntax, neutral tone, no personal anecdotes) c
 
 
 
-## 13. AI usage during development
+## 12. AI usage during development
 
 
 
@@ -566,7 +481,7 @@ Academic or policy prose (complex syntax, neutral tone, no personal anecdotes) c
 
 
 
-## 14. Project structure
+## 13. Project structure
 
 ```
 ai201-project4-provenance-guard/
